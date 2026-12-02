@@ -1,0 +1,42 @@
+
+> opms@1.0.0 test
+> npm test --prefix backend
+
+
+> opms-backend@1.0.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: Full OPMS API integration workflow (employees, attendance, leaves, payroll, payslips, payments, reports)
+ok 1 - Full OPMS API integration workflow (employees, attendance, leaves, payroll, payslips, payments, reports)
+  ---
+  duration_ms: 153.535006
+  type: 'test'
+  ...
+# Subtest: calculateEmployeePayroll computes exact gross, deductions, and net with overtime
+ok 2 - calculateEmployeePayroll computes exact gross, deductions, and net with overtime
+  ---
+  duration_ms: 1.250101
+  type: 'test'
+  ...
+# Subtest: calculateEmployeePayroll deducts absent and approved unpaid leave without double counting overlapping dates
+ok 3 - calculateEmployeePayroll deducts absent and approved unpaid leave without double counting overlapping dates
+  ---
+  duration_ms: 0.4695
+  type: 'test'
+  ...
+# Subtest: calculateEmployeePayroll clamps net salary to zero if deductions exceed gross
+ok 4 - calculateEmployeePayroll clamps net salary to zero if deductions exceed gross
+  ---
+  duration_ms: 0.188505
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 327.367912
