@@ -50,18 +50,20 @@ export function createPublicClient() {
 }
 
 export function createScopedClient(accessToken) {
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const { url, key } = getSupabaseConfig();
-  const clientKey = serviceKey || key;
-
   if (!isSupabaseConfigured()) {
     throw new AppError(
-      'Supabase is not configured. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to backend/.env.',
+      'Supabase is not configured. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to backend/.env.',
       503
     );
   }
 
-  return createClient(url, clientKey, {
+  if (!accessToken) {
+    throw new AppError('Authentication token is required.', 401);
+  }
+
+  const { url, key } = getSupabaseConfig();
+
+  return createClient(url, key, {
     global: {
       headers: {
         Authorization: `Bearer ${accessToken}`,

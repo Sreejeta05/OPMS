@@ -30,6 +30,7 @@ export function AuthProvider({ children }) {
         setBackendError('');
         return;
       }
+
       setBackendError(err.message || 'Could not reach Express backend.');
       setProfile(null);
     } finally {
@@ -44,8 +45,10 @@ export function AuthProvider({ children }) {
     }
 
     let mounted = true;
+
     supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
       if (!mounted) return;
+
       setSession(initialSession);
       loadUserProfile(initialSession);
     });
@@ -54,8 +57,12 @@ export function AuthProvider({ children }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
+
       setSession(nextSession);
-      setTimeout(() => { if (mounted) loadUserProfile(nextSession); }, 0);
+
+      setTimeout(() => {
+        if (mounted) loadUserProfile(nextSession);
+      }, 0);
     });
 
     return () => {
@@ -65,40 +72,73 @@ export function AuthProvider({ children }) {
   }, [loadUserProfile]);
 
   const signIn = async (email, password, expectedRole) => {
-    if (!supabase) throw new Error('Supabase is not configured in frontend/.env');
-    setVerifying(true);
-    try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    try {
-      const result = await api.get('/auth/me');
-      if (result.data.role !== expectedRole) throw new Error('This account belongs to a different portal. Select the correct role.');
-      setProfile(result.data);
-      return data;
-    } catch (err) {
-      await supabase.auth.signOut();
-      setSession(null);
-      setProfile(null);
-      throw err;
+    if (!supabase) {
+      throw new Error('Supabase is not configured in frontend/.env');
     }
-    } finally { setVerifying(false); }
+
+    setVerifying(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) throw error;
+
+      try {
+        const result = await api.get('/auth/me');
+
+        if (result.data.role !== expectedRole) {
+          throw new Error(
+            'This account belongs to a different portal. Select the correct role.'
+          );
+        }
+
+        setProfile(result.data);
+        return data;
+      } catch (err) {
+        await supabase.auth.signOut();
+        setSession(null);
+        setProfile(null);
+        throw err;
+      }
+    } finally {
+      setVerifying(false);
+    }
   };
 
-  const signUp = async ({ fullName, email, password }) => {
-    if (!supabase) throw new Error('Supabase is not configured in frontend/.env');
+  const signUp = async ({
+    fullName,
+    email,
+    password,
+    requestedRole = 'employee',
+  }) => {
+    if (!supabase) {
+      throw new Error('Supabase is not configured in frontend/.env');
+    }
+
+    const role = requestedRole === 'admin' ? 'admin' : 'employee';
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName },
+        data: {
+          full_name: fullName,
+          requested_role: role,
+        },
       },
     });
+
     if (error) throw error;
+
     return data;
   };
 
   const signOut = async () => {
     if (!supabase) return;
+
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);
@@ -129,6 +169,10 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+
+  if (!ctx) {
+    throw new Error('useAuth must be used inside AuthProvider');
+  }
+
   return ctx;
 }
